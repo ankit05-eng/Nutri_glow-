@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dietary Recipe Finder</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,700;1,500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+</head>
+<body>
+
+  <!-- ============================================================
+       LOGIN / REGISTER MODAL
+  ============================================================ -->
+  <div class="modal-overlay" id="loginModal">
+    <div class="modal-box" id="loginBox">
+      <button class="modal-close" onclick="closeLogin()">✕</button>
+      <div class="modal-tabs">
+        <button class="mtab active" id="tabLogin"    onclick="switchAuthTab('login')">Login</button>
+        <button class="mtab"        id="tabRegister" onclick="switchAuthTab('register')">Register</button>
+      </div>
+
+      <!-- Login -->
+      <div id="loginForm">
+        <h2 class="modal-title">Welcome back 👋</h2>
+        <p class="modal-sub">Log in to save favorites &amp; plan your meals.</p>
+        <div class="form-group"><label>Email</label><input type="email" id="loginEmail" placeholder="you@example.com" autocomplete="off" /></div>
+        <div class="form-group"><label>Password</label><input type="password" id="loginPass" placeholder="••••••••" /></div>
+        <div class="form-error" id="loginError"></div>
+        <button class="btn-primary full-width" onclick="doLogin()">Login</button>
+        <p class="modal-hint">Demo: use any email + password ≥ 6 chars</p>
+      </div>
+
+      <!-- Register -->
+      <div id="registerForm" style="display:none;">
+        <h2 class="modal-title">Create Account 🌿</h2>
+        <p class="modal-sub">Join to personalize your healthy journey.</p>
+        <div class="form-group"><label>Full Name</label><input type="text" id="regName" placeholder="Jane Doe" autocomplete="off" /></div>
+        <div class="form-group"><label>Email</label><input type="email" id="regEmail" placeholder="you@example.com" autocomplete="off" /></div>
+        <div class="form-group"><label>Password</label><input type="password" id="regPass" placeholder="Min. 6 characters" /></div>
+        <div class="form-error" id="regError"></div>
+        <button class="btn-primary full-width" onclick="doRegister()">Create Account</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       ADD RECIPE MODAL
+  ============================================================ -->
+  <div class="modal-overlay" id="addRecipeModal">
+    <div class="modal-box wide-modal">
+      <button class="modal-close" onclick="closeAddRecipe()">✕</button>
+      <h2 class="modal-title">Add Your Recipe 🍳</h2>
+      <p class="modal-sub">Share your own healthy creation.</p>
+      <div class="add-recipe-grid">
+        <div class="form-group"><label>Recipe Name *</label><input type="text" id="ar-name" placeholder="E.g. Mango Chia Pudding" /></div>
+        <div class="form-group">
+          <label>Category *</label>
+          <select id="ar-category">
+            <option value="">Select category</option>
+            <option value="Vegetarian">Vegetarian</option>
+            <option value="Vegan">Vegan</option>
+            <option value="Keto">Keto</option>
+            <option value="High Protein">High Protein</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Image URL</label><input type="url" id="ar-image" placeholder="https://images.unsplash.com/..." /></div>
+        <div class="form-group"><label>Prep Time (mins) *</label><input type="number" id="ar-time" placeholder="E.g. 20" min="1" /></div>
+        <div class="form-group">
+          <label>Difficulty</label>
+          <select id="ar-difficulty"><option>Easy</option><option>Medium</option><option>Hard</option></select>
+        </div>
+        <div class="form-group"><label>Calories</label><input type="number" id="ar-calories" placeholder="E.g. 320" /></div>
+        <div class="form-group"><label>Protein (g)</label><input type="number" id="ar-protein" placeholder="E.g. 18" /></div>
+        <div class="form-group"><label>Carbs (g)</label><input type="number" id="ar-carbs" placeholder="E.g. 40" /></div>
+        <div class="form-group span-2"><label>Ingredients * (one per line)</label><textarea id="ar-ingredients" rows="4" placeholder="1 cup oats&#10;2 tbsp honey&#10;1 banana"></textarea></div>
+        <div class="form-group span-2"><label>Steps * (one per line)</label><textarea id="ar-steps" rows="5" placeholder="Mix dry ingredients&#10;Add wet ingredients&#10;Chill for 1 hour"></textarea></div>
+      </div>
+      <div class="form-error" id="arError"></div>
+      <button class="btn-primary" onclick="saveCustomRecipe()">Save Recipe</button>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       MEAL PLANNER MODAL
+  ============================================================ -->
+  <div class="modal-overlay" id="mealPlanModal">
+    <div class="modal-box ultra-wide">
+      <button class="modal-close" onclick="closeMealPlan()">✕</button>
+      <h2 class="modal-title">Weekly Meal Planner 📅</h2>
+      <p class="modal-sub">Click any slot to assign a recipe. Auto-saved to your device.</p>
+      <div class="meal-plan-grid" id="mealPlanGrid"></div>
+      <div class="modal-footer-btns">
+        <button class="btn-secondary" onclick="clearMealPlan()">🗑 Clear Plan</button>
+        <button class="btn-primary"   onclick="shareMealPlan()">📤 Share Plan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       SLOT PICKER MODAL
+  ============================================================ -->
+  <div class="modal-overlay" id="slotPickerModal">
+    <div class="modal-box">
+      <button class="modal-close" onclick="closeSlotPicker()">✕</button>
+      <h2 class="modal-title" id="slotPickerTitle">Choose a Recipe</h2>
+      <input type="text" id="slotSearchInput" placeholder="Search recipe..." oninput="renderSlotList(this.value)" class="slot-search" />
+      <div class="slot-recipe-list" id="slotRecipeList"></div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       TOAST NOTIFICATION
+  ============================================================ -->
+  <div class="toast" id="toast"></div>
+
+  <!-- ============================================================
+       NAVBAR
+  ============================================================ -->
+  <header class="navbar" id="navbar">
+    <div class="nav-inner">
+      <!-- Logo -->
+      <a href="#" class="nav-logo" onclick="showHome()">
+        <span class="logo-leaf">🌿</span>
+        <span>Dietary Recipe Finder</span>
+      </a>
+
+      <!-- Desktop Nav Links -->
+      <nav class="nav-links" id="navLinks">
+        <a href="#" onclick="showHome()">Home</a>
+        <a href="#" onclick="scrollToRecipes()">Recipes</a>
+        <a href="#" onclick="scrollToSection('categories-section')">Categories</a>
+        <a href="#" onclick="scrollToSection('about-section')">About</a>
+        <a href="#" onclick="showFavorites()">❤ Saved</a>
+        <a href="#" onclick="openMealPlan()">📅 Planner</a>
+      </nav>
+
+      <!-- Search -->
+      <div class="nav-search">
+        <input type="text" id="navSearchInput" placeholder="Search recipes..." oninput="handleNavSearch(this.value)" autocomplete="off" />
+        <button class="search-btn" onclick="handleNavSearch(document.getElementById('navSearchInput').value)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        </button>
+      </div>
+
+      <!-- Icon Actions -->
+      <div class="nav-actions">
+        <button class="icon-btn" id="darkToggle" onclick="toggleDark()" title="Toggle dark mode">🌙</button>
+        <button class="icon-btn" onclick="surpriseMe()"    title="Random recipe">🎲</button>
+        <button class="icon-btn" onclick="openAddRecipe()" title="Add recipe">➕</button>
+        <!-- User Avatar / Login -->
+        <div class="user-menu-wrap" id="userMenuWrap">
+          <button class="user-avatar-btn" id="userAvatarBtn" onclick="toggleUserMenu()">
+            <span id="userAvatarLabel">Login</span>
+          </button>
+          <div class="user-dropdown" id="userDropdown" style="display:none;">
+            <div class="user-dropdown-name" id="dropdownName"></div>
+            <button onclick="showFavorites(); closeUserMenu()">❤ My Favorites</button>
+            <button onclick="openMealPlan();  closeUserMenu()">📅 Meal Planner</button>
+            <button onclick="doLogout()">🚪 Logout</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Hamburger -->
+      <button class="hamburger" id="hamburger" onclick="toggleMenu()" aria-label="Toggle menu">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ============================================================
+       MAIN APP
+  ============================================================ -->
+  <main id="app">
+
+    <!-- ========== HOME VIEW ========== -->
+    <div id="home-view" class="view">
+
+      <!-- HERO -->
+      <section class="hero">
+        <div class="hero-overlay"></div>
+        <div class="hero-content">
+          <p class="hero-eyebrow">Eat well. Live well.</p>
+          <h1 class="hero-heading">Find Healthy Recipes<br /><em>for Your Diet</em></h1>
+          <p class="hero-desc">Discover curated recipes tailored to your lifestyle — Vegan, Keto, High-Protein, or Vegetarian.</p>
+          <div class="hero-btns">
+            <button class="btn-primary" onclick="scrollToRecipes()">Browse Recipes</button>
+            <button class="btn-ghost"   onclick="surpriseMe()">🎲 Surprise Me</button>
+          </div>
+        </div>
+        <div class="hero-badge"><span>100+</span><small>Recipes</small></div>
+      </section>
+
+      <!-- CATEGORIES -->
+      <section class="section" id="categories-section">
+        <div class="section-header">
+          <p class="section-eyebrow">Explore by Diet</p>
+          <h2 class="section-title">Choose Your Category</h2>
+        </div>
+        <div class="categories-grid">
+          <div class="cat-card" onclick="filterByCategory('Vegetarian')"><div class="cat-icon">🥗</div><h3>Vegetarian</h3><p>Plant-rich, nourishing meals without meat.</p><span class="cat-arrow">→</span></div>
+          <div class="cat-card" onclick="filterByCategory('Vegan')"><div class="cat-icon">🌱</div><h3>Vegan</h3><p>100% plant-based for a compassionate plate.</p><span class="cat-arrow">→</span></div>
+          <div class="cat-card" onclick="filterByCategory('Keto')"><div class="cat-icon">🥑</div><h3>Keto</h3><p>Low-carb, high-fat recipes for ketosis.</p><span class="cat-arrow">→</span></div>
+          <div class="cat-card" onclick="filterByCategory('High Protein')"><div class="cat-icon">💪</div><h3>High Protein</h3><p>Fuel your body and build lean muscle.</p><span class="cat-arrow">→</span></div>
+        </div>
+      </section>
+
+      <!-- RECIPES -->
+      <section class="section" id="recipes-section">
+        <div class="section-header">
+          <p class="section-eyebrow">Fresh Picks</p>
+          <h2 class="section-title">All Recipes</h2>
+        </div>
+
+        <!-- Advanced Filters Panel -->
+        <div class="advanced-filters">
+          <div class="filter-group">
+            <span class="filter-label">Category</span>
+            <div class="filter-chips" id="catChips">
+              <button class="filter-btn active" data-group="cat" onclick="filterRecipes('All',this)">All</button>
+              <button class="filter-btn" data-group="cat" onclick="filterRecipes('Vegetarian',this)">Vegetarian</button>
+              <button class="filter-btn" data-group="cat" onclick="filterRecipes('Vegan',this)">Vegan</button>
+              <button class="filter-btn" data-group="cat" onclick="filterRecipes('Keto',this)">Keto</button>
+              <button class="filter-btn" data-group="cat" onclick="filterRecipes('High Protein',this)">High Protein</button>
+            </div>
+          </div>
+          <div class="filter-group">
+            <span class="filter-label">Prep Time</span>
+            <div class="filter-chips">
+              <button class="filter-btn active" data-group="time" onclick="filterTime('all',this)">Any</button>
+              <button class="filter-btn" data-group="time" onclick="filterTime(15,this)">≤ 15 min</button>
+              <button class="filter-btn" data-group="time" onclick="filterTime(30,this)">≤ 30 min</button>
+              <button class="filter-btn" data-group="time" onclick="filterTime(60,this)">≤ 1 hr</button>
+            </div>
+          </div>
+          <div class="filter-group">
+            <span class="filter-label">Difficulty</span>
+            <div class="filter-chips">
+              <button class="filter-btn active" data-group="diff" onclick="filterDiff('all',this)">Any</button>
+              <button class="filter-btn" data-group="diff" onclick="filterDiff('Easy',this)">Easy</button>
+              <button class="filter-btn" data-group="diff" onclick="filterDiff('Medium',this)">Medium</button>
+              <button class="filter-btn" data-group="diff" onclick="filterDiff('Hard',this)">Hard</button>
+            </div>
+          </div>
+          <div class="filter-group">
+            <span class="filter-label">By Ingredient</span>
+            <div class="ingredient-search-wrap">
+              <input type="text" id="ingredientSearch" placeholder="e.g. avocado, chicken..." oninput="filterIngredient(this.value)" />
+            </div>
+          </div>
+        </div>
+
+        <div class="recipes-grid" id="recipesGrid"></div>
+        <div class="empty-state" id="emptyState" style="display:none;">
+          <span>🔍</span><p>No recipes found. Try adjusting your filters.</p>
+        </div>
+      </section>
+
+      <!-- ABOUT -->
+      <section class="section about-section" id="about-section">
+        <div class="about-inner">
+          <div class="about-text">
+            <p class="section-eyebrow">Our Story</p>
+            <h2 class="section-title">Eating Right<br />Starts Here</h2>
+            <p>Dietary Recipe Finder was built to make healthy eating simple and joyful. Browse recipes across four curated diet categories with full nutrition info.</p>
+            <p>Save favorites, plan your week, add your own creations, and share them — all in one place.</p>
+          </div>
+          <div class="about-stats">
+            <div class="stat"><strong>100+</strong><span>Recipes</span></div>
+            <div class="stat"><strong>4</strong><span>Diet Types</span></div>
+            <div class="stat"><strong>0</strong><span>Junk Food</span></div>
+          </div>
+        </div>
+      </section>
+    </div><!-- /home-view -->
+
+    <!-- ========== FAVORITES VIEW ========== -->
+    <div id="favorites-view" class="view" style="display:none;">
+      <div class="inner-view">
+        <button class="back-btn" onclick="showHome()">← Back to Home</button>
+        <div class="section-header">
+          <p class="section-eyebrow">Your Collection</p>
+          <h2 class="section-title">❤ Saved Recipes</h2>
+        </div>
+        <div class="recipes-grid" id="favGrid"></div>
+        <div class="empty-state" id="favEmpty" style="display:none;">
+          <span>🤍</span><p>No saved recipes yet. Hit ❤ on any recipe card!</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== DETAIL VIEW ========== -->
+    <div id="detail-view" class="view" style="display:none;">
+      <div class="inner-view">
+        <button class="back-btn" id="detailBackBtn" onclick="closeDetail()">← Back</button>
+        <div id="detailContainer"></div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="footer">
+    <div class="footer-inner">
+      <span class="logo-leaf">🌿</span>
+      <p>© 2025 Dietary Recipe Finder. Eat smart. Live healthy.</p>
+    </div>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
